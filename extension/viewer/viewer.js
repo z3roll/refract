@@ -96,10 +96,17 @@ async function download(url) {
   }
 }
 
-/** 这个地址下载不了，就看文献库里这篇别处有没有。找到后存一份，下次直接打开 */
+/**
+ * 依次试：正开着这个 PDF 的标签页里已经加载好的那一份；直接下载；文献库里这篇别处有没有。
+ * arXiv 谁都能下，直接下载还能看到进度。找到后存一份，下次直接打开
+ */
 async function fetchPdf() {
   if (!/^https?:/.test(source)) return readLocal(source);
   waiting(T`正在下载 PDF`);
+  const fromTab = async () => ((await PT.api('pdfFromTab', { url: source }).catch(() => false)) ? readFile(source) : null);
+  const open = /^https?:\/\/([\w-]+\.)?arxiv\.org\//.test(source);
+  const ready = !open && await fromTab();
+  if (ready) return ready;
   try {
     return await download(source);
   } catch (first) {

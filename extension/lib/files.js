@@ -1,5 +1,6 @@
 // 有的出版社（ACM、Wiley、IEEE 等）只让自己的网页取 PDF，插件的阅读页直接下载会被拒绝。
-// 这时在用户已经打开的那个网页里取，和用户自己点“下载”一样，再存一份给阅读页用。
+// 这时在用户已经打开的那个网页里取：先用浏览器已经加载好、存在缓存里的那一份，不再连网站；没有才下载，和用户自己点“下载”一样。
+// 取到后存一份给阅读页用。
 // 用户自己打不开的论文，这里同样取不到。
 const NAME = 'pdf';
 const KEEP = 20; // 只留最近的这么多份
@@ -16,11 +17,22 @@ export async function fetchInTab(tabId, urls) {
       target: { tabId },
       args: [urls, name],
       func: async (list, portName) => {
+        // 缓存过期了也用：过期后再问网站，常常会被当成机器人拦下。缓存里的不完整才重新下载
+        const get = async (url, cache) => {
+          const res = await fetch(url, { credentials: 'include', cache });
+          const blob = res.ok ? await res.blob() : null;
+          if (!blob || !(await blob.slice(0, 1024).text()).includes('%PDF-')) return { ok: res.ok, blob: null };
+          return { ok: true, blob, whole: (await blob.slice(-2048).text()).includes('%%EOF') };
+        };
         for (const url of list) {
           try {
-            const res = await fetch(url, { credentials: 'include' });
-            const blob = res.ok ? await res.blob() : null;
-            if (!blob || !(await blob.slice(0, 1024).text()).includes('%PDF-')) continue;
+            let got = await get(url, 'force-cache');
+            if (got.ok && !got.whole) {
+              const again = await get(url, 'reload').catch(() => null);
+              if (again?.blob) got = again;
+            }
+            const { blob } = got;
+            if (!blob) continue;
             const port = chrome.runtime.connect({ name: portName });
             const SIZE = 3 * 1024 * 1024; // 消息只能传文字，分段编码
             let n = 0;

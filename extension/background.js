@@ -136,23 +136,37 @@ async function run(tab, force = false) {
   if (!pdfs.length && !readable) return openKb(probe && tab, probe?.thin);
   if (!isConfigured(await getSettings())) return openOptions(tab);
   // 都开新标签页，原来的页面不动
-  if (pdfs.length) return openPdf(tab, pdfs);
+  if (pdfs.length) return openPdf(tab, pdfs, probe?.type === 'application/pdf');
   const copy = await chrome.tabs.duplicate(tab.id);
   if (copy) await startWhenReady(copy.id, '');
 }
 
-// pdfs 里第一个是这篇论文的固定地址，后面的是备用的下载地址
-async function openPdf(tab, pdfs) {
+// pdfs 里第一个是这篇论文的固定地址，后面的是备用的下载地址。shown：标签页里显示的就是这个 PDF，由阅读页自己来取，见 pdfFromTab
+async function openPdf(tab, pdfs, shown = false) {
   const tabId = tab.id;
   const [url] = pdfs;
-  if (/^https?:/.test(url) && !/^https?:\/\/([\w-]+\.)?arxiv\.org\//.test(url) && !(await reachable(url))) {
+  if (!shown && /^https?:/.test(url) && !/^https?:\/\/([\w-]+\.)?arxiv\.org\//.test(url)) {
+    // 先在网页里取，插件自己不去连：有的网站看到插件的请求，连网页里的也一起拦
     chrome.action.setBadgeText({ tabId, text: '…' }).catch(() => {});
     const file = await fetchInTab(tabId, pdfs);
     chrome.action.setBadgeText({ tabId, text: '' }).catch(() => {});
     if (file) await saveFile(url, file);
-    else if (pdfs.length > 1) return tellPage(tabId, T`没能取到这篇论文的 PDF。请先确认你在这个网站能下载它（可能要登录，或者通过学校的网络访问），再点一次插件图标。`);
+    else if (pdfs.length > 1 && !(await reachable(url))) return tellPage(tabId, T`没能取到这篇论文的 PDF。请先确认你在这个网站能下载它（可能要登录，或者通过学校的网络访问），再点一次插件图标。`);
   }
   await chrome.tabs.create({ url: viewerUrl(url), index: tab.index + 1, openerTabId: tabId });
+}
+
+/** 有标签页正开着这个 PDF 的话，取它已经加载好的那一份存下来。返回有没有取到 */
+async function pdfFromTab({ url }) {
+  const plain = (u) => (u || '').split('#')[0];
+  const tabs = (await chrome.tabs.query({})).filter((t) => plain(t.url) === plain(url) && t.status !== 'unloaded').sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+  for (const t of tabs.slice(0, 3)) {
+    const file = await fetchInTab(t.id, [plain(url)]);
+    if (!file) continue;
+    await saveFile(url, file);
+    return true;
+  }
+  return false;
 }
 
 const tellPage = (tabId, text) => chrome.scripting.executeScript({
@@ -1111,6 +1125,7 @@ const api = {
   refState,
   addRef,
   otherPdfs,
+  pdfFromTab,
   restart: (_, sender) => startOnPage(sender.tab.id, 'fresh'),
   async usage() {
     const u = await library.usage();
