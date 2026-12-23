@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Refract",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "default_locale": "en",
   "description": "__MSG_about__",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxXon69s2UiJ1IqaapvYppH7g+HZrT0nuaMgvi683NdqtkqoSAnC2pViVUVGkFT0zh4qK0v+NDA13jqd8230S3kDwU99MzCxBGMdcVWO1AiKpsKYt1IWvIMV5XgBoPGkWKazBSIK44o8acpbPUzt0e1EHb/iDHv8tGEkc0d1yyBe7xzl9wIBd38hiyaG8BZmVB8QpBSOeMM7qjL8vC1y3UVUCIa1Dakg5Mam79HgFYYezJFJkGoLKENfFySvfN8JkhY91mcevx+fnRYqmHIdFo/08p0lx4FcSngmU9zyX88v+xMdBKZcnrkK5cFKNEtLkTSoyFxOCMk9X18M6MtfWgwIDAQAB",

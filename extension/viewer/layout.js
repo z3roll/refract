@@ -98,8 +98,10 @@
         continue;
       }
       if (hidden.some(([x, y]) => Math.abs(x - m[4]) < 0.6 && Math.abs(y - m[5]) < 0.6)) continue;
+      // 字号看纵向。有的图里字体自己带着很怪的缩放，纵向写着 80、横向 6，真正显示的是横向那个（字宽也是按它算的）
+      const [across, up] = [Math.hypot(m[0], m[1]), Math.hypot(m[2], m[3])];
       items.push({
-        str: it.str, x: m[4], y: m[5], w: it.width, size: Math.hypot(m[2], m[3]),
+        str: it.str, x: m[4], y: m[5], w: it.width, size: up > 2.5 * across || up < across / 2.5 ? across : up,
         font: fontName(it.fontName), mono: content.styles[it.fontName]?.fontFamily === 'monospace',
       });
     }
@@ -563,7 +565,8 @@
         const middle = col && Math.abs((b.x0 + b.x1) / 2 - (col.x0 + col.x1) / 2) < 4 && b.x0 > col.x0 + 8;
         const plainHeading = (b.caps && (numbered || middle || REF_HEADING.test(b.str))) || (n <= 2 && /^[A-Z]\.\s+\p{Lu}/u.test(b.str) && b.lines.every((l) => isItalic(l.font)) && !ENDS_SENTENCE.test(b.str));
         const emphasized = b.bold > 0.9 || b.size > body * 1.08 || plainHeading;
-        const heading = !b.zone && emphasized && n <= 3 && b.words >= 1 && /\p{L}{3}/u.test(b.str) && b.words <= 25 && b.mono < 0.5;
+        const huge = b.page !== front && b.size > 3 * body; // 除了封面，比正文大三倍以上的是图里的字，不是标题
+        const heading = !b.zone && !huge && emphasized && n <= 3 && b.words >= 1 && /\p{L}{3}/u.test(b.str) && b.words <= 25 && b.mono < 0.5;
         if (heading && source.ends(b.str)) ended = true;
         if (ended) {
           b.type = 'skip';
