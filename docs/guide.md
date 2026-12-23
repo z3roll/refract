@@ -18,6 +18,21 @@
 
 Chrome 每次启动都会从这个文件夹读取插件，所以不要移动或删除它。移动后需要重新加载一次。
 
+### Safari（试验）
+
+在 Safari 26.1（macOS 26）上测过，作为临时扩展加载，要 Safari 18 以上：
+
+1. Safari › 设置 › 高级，勾上“显示网页开发者功能”；再到“开发者”里点“添加临时扩展…”，选 `extension` 文件夹。
+2. Safari › 设置 › 扩展 › Refract › “编辑网站…”，把“访问其他网站时”设成“允许”。
+
+和 Chrome 不一样的地方：
+
+- 临时扩展在重新加载或退出 Safari 后要重新添加，存在浏览器里的设置不会留下来。
+- Safari 不让插件启动本机的程序。要用本机的 Claude、ChatGPT、Antigravity 或备份到云盘，先在“终端”里运行 `python3 native-host/host.py --serve`，并让那个窗口一直开着。它只在本机的 127.0.0.1 上等着，只回应 Safari 扩展发来的请求。
+- Safari 没有 `storage.local.setAccessLevel`，插件注入网页的脚本也读得到设置；网页自己的脚本仍然读不到。
+
+`bash scripts/safari-test.sh` 会拼出一份带自测页的插件（`build/safari`），在 Safari 里加载后把插件用到的接口逐个试一遍，报告存在 `test-results/`。
+
 ## 选择翻译模型
 
 看论文时，点顶部工具栏上的模型名就能直接换，马上生效：还没译的段落用新模型，已有的译文不动。想整篇换成新模型的译文，点旁边的“用 … 重译”，译完会删掉旧的那份。
@@ -259,5 +274,6 @@ extension/            插件本体
   theme.css           配色，和 content/ui.js 里的一致
   vendor/pdfjs/       PDF.js（Apache-2.0）
 scripts/release.py    生成发布用的压缩包和一行命令用的 install.sh
+scripts/safari-test.sh  在 Mac 上跑 Safari 自测；自测页和收报告的小程序在 tests/safari/
 native-host/          本机连接程序（三家命令行、云盘备份）、安装脚本，setup.command 是设置页打开终端时运行的脚本
 ```

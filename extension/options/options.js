@@ -117,7 +117,9 @@ const HOST_INSTALL = 'curl -fsSL https://github.com/z3roll/refract/releases/late
 // 只在斜杠后面折行；复制出来仍是完整的一行
 $('host-cmd').append(...HOST_INSTALL.split(/(?<=[^/:]\/)/).flatMap((x) => [x, document.createElement('wbr')]));
 const mac = /mac/i.test(navigator.userAgentData?.platform || navigator.platform);
-document.querySelector('#step-host .mac').hidden = !mac;
+const safari = chrome.runtime.getURL('').startsWith('safari');
+document.querySelector('#step-host .mac').hidden = !mac || safari;
+document.querySelector('#step-host .safari').hidden = !safari;
 document.querySelector('#step-host .other').hidden = mac;
 for (const [id, command] of [['copy-host', () => HOST_INSTALL], ['copy-install', () => APPS[settings.provider].install]]) {
   const label = $(id).textContent;

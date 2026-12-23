@@ -1,4 +1,4 @@
-// 通过 Chrome Native Messaging 调用本机的 Claude Code、ChatGPT（Codex）或 Antigravity。
+// 通过 Chrome Native Messaging 调用本机的 Claude Code、ChatGPT（Codex）或 Antigravity；Safari 里改成连一直运行着的连接程序（见 callBridge）。
 // 登录由它们自己完成，插件不接触、不保存任何账号凭据。
 import { LlmError } from './errors.js';
 
@@ -17,7 +17,7 @@ function connect() {
     port = null;
     const missing = /not found|forbidden/i.test(reason);
     const error = missing
-      ? { code: 'no-host', message: T`还没有安装本机连接程序，请按设置页的说明装一次` }
+      ? NO_HOST()
       : { code: 'host-exit', message: T`本机连接程序意外退出${reason ? `：${reason}` : ''}` };
     for (const cb of [...pending.values()]) cb({ type: 'error', ...error });
     pending.clear();
@@ -42,9 +42,44 @@ const translate = (text = '') => {
   return start ? T(`${start}{0}`, text.slice(start.length)) : T(text);
 };
 
+// Safari 不让插件启动本机的程序（connectNative 不报错也不回应），改成连一直运行着的 host.py --serve
+const SAFARI = chrome.runtime.getURL('').startsWith('safari');
+const BRIDGE = 'http://127.0.0.1:8763/'; // 端口和 host.py 里的 PORT 对应
 const FATAL = new Set(['no-host', 'no-claude', 'auth', 'limit', 'model']);
+const failed = (msg) => new LlmError(translate(msg.message), { code: msg.code, fatal: FATAL.has(msg.code), retryable: !FATAL.has(msg.code), retryAfter: msg.code === 'busy' ? 8 : 0 });
+const NO_HOST = () => ({ code: 'no-host', message: T`还没有安装本机连接程序，请按设置页的说明装一次` });
+const quit = (why = '') => failed({ code: 'host-exit', message: T`本机连接程序意外退出${why}` });
+
+/** 每问一次发一个请求，回答一行一条 */
+async function callBridge(message, { onDelta, signal } = {}) {
+  const id = crypto.randomUUID();
+  const post = (body, s) => fetch(BRIDGE, { method: 'POST', headers: { 'content-type': 'application/json', 'x-refract': '1' }, body: JSON.stringify(body), signal: s });
+  try {
+    const res = await post({ ...message, id }, signal).catch((e) => {
+      throw signal?.aborted ? e : failed(NO_HOST());
+    });
+    if (!res.ok) throw quit(`：${res.status}`);
+    const lines = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (let text = ''; ;) {
+      const { value, done } = await lines.read();
+      if (done) throw quit();
+      text += value;
+      for (let end; (end = text.indexOf('\n')) >= 0; text = text.slice(end + 1)) {
+        const msg = JSON.parse(text.slice(0, end));
+        if (msg.type === 'delta') onDelta?.(msg.text);
+        else if (msg.type === 'error') throw failed(msg);
+        else return msg;
+      }
+    }
+  } catch (e) {
+    if (!signal?.aborted) throw e;
+    post({ id, type: 'cancel' }).catch(() => {});
+    throw new DOMException(T`已取消`, 'AbortError');
+  }
+}
 
 function call(message, { onDelta, signal } = {}) {
+  if (SAFARI) return callBridge(message, { onDelta, signal });
   return new Promise((resolve, reject) => {
     const id = nextId++;
     const finish = (fn, value) => {
@@ -61,7 +96,7 @@ function call(message, { onDelta, signal } = {}) {
     pending.set(id, (msg) => {
       if (msg.type === 'delta') onDelta?.(msg.text);
       else if (msg.type === 'error') {
-        finish(reject, new LlmError(translate(msg.message), { code: msg.code, fatal: FATAL.has(msg.code), retryable: !FATAL.has(msg.code), retryAfter: msg.code === 'busy' ? 8 : 0 }));
+        finish(reject, failed(msg));
       } else finish(resolve, msg);
     });
     connect().postMessage({ ...message, id });

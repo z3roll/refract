@@ -65,7 +65,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .dot.bad { background: var(--danger); }
 pre, code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; background: var(--code); border-radius: 5px; }
 code { padding: 1px 5px; }
-pre { padding: 10px 12px; margin: 0 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+pre { padding: 10px 12px; margin: 0 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
 details { margin: 4px 0 14px; }
 summary { cursor: pointer; color: var(--dim); margin-bottom: 10px; }
 .saved { position: fixed; right: 24px; bottom: 16px; color: var(--dim); font-size: 13px; margin: 0; }

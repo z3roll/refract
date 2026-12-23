@@ -12,7 +12,7 @@ import sys
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SKIP = {".git", ".gitignore", "scripts"}
+SKIP = {".git", ".gitignore", "scripts", "tests", "build", "test-results", ".local"}
 
 
 def installer():

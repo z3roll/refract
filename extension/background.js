@@ -100,7 +100,9 @@ const KB = chrome.runtime.getURL('kb/kb.html');
 
 // 已经开着就切过去。from 是刚才点图标的那个网页，知识库里给一个“还是要翻译它”的按钮
 async function openKb(from = null, abstract = false) {
-  const [opened] = await chrome.runtime.getContexts({ contextTypes: ['TAB'], documentUrls: [KB] }).catch(() => []);
+  // Safari 没有 getContexts，在标签页里找
+  const [opened] = await (chrome.runtime.getContexts?.({ contextTypes: ['TAB'], documentUrls: [KB] })
+    ?? chrome.tabs.query({}).then((tabs) => tabs.filter((t) => t.url?.startsWith(KB)).map((t) => ({ tabId: t.id, windowId: t.windowId })))).catch(() => []);
   if (from) await chrome.storage.session.set({ from: { id: from.id, title: from.title || from.url, abstract, at: Date.now() } });
   if (!opened) return void chrome.tabs.create({ url: KB });
   await chrome.tabs.update(opened.tabId, { active: true });
