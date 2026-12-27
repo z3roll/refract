@@ -5,6 +5,7 @@
 <h1 align="center">Refract</h1>
 
 <p align="center">
+  <a href="https://chromewebstore.google.com/detail/refract/ldlnjccmiiadjoecjpkbinhbkjlkbdmo"><img src="https://img.shields.io/badge/Chrome%20应用商店-安装-3a6cff?style=flat-square&logo=googlechrome&logoColor=white" alt="从 Chrome 应用商店安装"></a>
   <a href="https://github.com/z3roll/refract/releases/latest"><img src="https://img.shields.io/github/v/release/z3roll/refract?style=flat-square&color=3a6cff&label=release" alt="release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-19c3f5?style=flat-square" alt="MIT 许可证"></a>
   <img src="https://img.shields.io/badge/Chrome-116%2B-3a6cff?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome 116+">
@@ -118,11 +119,9 @@
 
 ## 快速开始
 
-**1. 下载**　到 [Releases](https://github.com/z3roll/refract/releases/latest) 下载最新的 `refract-….zip` 并解压，放到一个不会移动的位置。
+**1. 安装**　打开 [Chrome 应用商店里的 Refract](https://chromewebstore.google.com/detail/refract/ldlnjccmiiadjoecjpkbinhbkjlkbdmo)，点“添加至 Chrome”。以后有新版会自动更新。
 
-**2. 装进 Chrome**　打开 `chrome://extensions`，打开右上角的“开发者模式”，点“加载已解压的扩展程序”，选解压出来的 `extension` 文件夹。
-
-**3. 选模型**　设置页会自动打开，选一种来源：
+**2. 选模型**　设置页会自动打开，选一种来源：
 
 | 来源 | 需要什么 | 系统 |
 | --- | --- | --- |
@@ -134,6 +133,18 @@
 打开[这篇论文](https://arxiv.org/pdf/2403.03507)，点工具栏上的 Refract 图标试试。
 
 <details>
+<summary><b>打不开应用商店？从 GitHub 下载安装</b></summary>
+
+<br>
+
+1. 到 [Releases](https://github.com/z3roll/refract/releases/latest) 下载最新的 `refract-….zip` 并解压，放到一个不会移动的位置。
+2. 打开 `chrome://extensions`，打开右上角的“开发者模式”，点“加载已解压的扩展程序”，选解压出来的 `extension` 文件夹。
+
+这样装的不会自动更新，更新方法见下面的“更新到新版本”。
+
+</details>
+
+<details>
 <summary><b>让 AI Agent 帮你装（复制这段话给 Claude Code、Codex 等）</b></summary>
 
 <br>
@@ -142,11 +153,10 @@
 帮我在这台电脑上安装 Chrome 插件 Refract：https://github.com/z3roll/refract
 
 请按顺序做，每一步做完告诉我结果：
-1. 从 https://github.com/z3roll/refract/releases/latest 下载最新的 refract-版本号.zip，把里面的内容放到 ~/Refract，让 ~/Refract/extension 存在。如果 ~/Refract 已经有了，就是更新：直接覆盖同名文件，不要删除别的东西。
-2. 如果是 macOS，问我想用哪种模型。想用已有的 Claude、ChatGPT 或 Antigravity 套餐，就先读一遍 ~/Refract/native-host/install.sh，用一两句话告诉我它会做什么，我同意后再运行它，不要用 sudo。用 API key 的跳过这一步。
-3. Chrome 只允许我自己加载插件，所以请带我做：打开 chrome://extensions，打开“开发者模式”，点“加载已解压的扩展程序”，选 extension 文件夹（把完整路径告诉我）。如果是更新，就让我点 Refract 卡片上的圆形箭头。千万不要让我先移除插件，那样会清空文献库。
-4. 提醒我在自动打开的设置页里选模型。登录和填 API key 都由我自己做，不要让我把密码或 key 发给你。
-5. 让我打开 https://arxiv.org/pdf/2403.03507 ，点一下 Refract 图标，确认能翻译。
+1. 先问我 Chrome 里有没有装过 Refract。没装过，就让我打开 https://chromewebstore.google.com/detail/refract/ldlnjccmiiadjoecjpkbinhbkjlkbdmo ，自己点“添加至 Chrome”。从商店装过的会自动更新，跳过这一步。以前从 GitHub 下载安装的，从 https://github.com/z3roll/refract/releases/latest 下载最新的 refract-版本号.zip，覆盖原来文件夹里的同名文件，不要删除别的东西，再让我在 chrome://extensions 里点 Refract 卡片上的圆形箭头。千万不要让我先移除插件，那样会清空文献库。
+2. 如果是 macOS，问我想用哪种模型。想用已有的 Claude、ChatGPT 或 Antigravity 套餐，就下载 https://github.com/z3roll/refract/releases/latest/download/install.sh ，先读一遍，用一两句话告诉我它会做什么，我同意后再运行它，不要用 sudo。用 API key 的跳过这一步。
+3. 提醒我在自动打开的设置页里选模型。登录和填 API key 都由我自己做，不要让我把密码或 key 发给你。
+4. 让我打开 https://arxiv.org/pdf/2403.03507 ，点一下 Refract 图标，确认能翻译。
 ```
 
 </details>
@@ -181,9 +191,16 @@
 
 <br>
 
-Chrome 只会自动更新从应用商店装的插件，Refract 现在还要自己更新：用新版的文件覆盖原来的文件夹，在 `chrome://extensions` 里点 Refract 卡片上的圆形箭头，再刷新已打开的论文。文献库和设置都会留着。
+**从应用商店装的**：Chrome 会自动更新。新版要先通过商店审核，会比 GitHub 上晚一些。
 
-不要先移除插件，移除会清空本机的文献库。
+**从 GitHub 下载安装的**：用新版的文件覆盖原来的文件夹，在 `chrome://extensions` 里点 Refract 卡片上的圆形箭头，再刷新已打开的论文。文献库和设置都会留着。不要先移除插件，移除会清空本机的文献库。
+
+**想从 GitHub 版换成商店版**：Chrome 把它们当成两个插件，文献库各存各的，要先搬过去：
+
+1. 在原来那个的设置页 →“文献库与备份”→“手动导出、导入和清空”里，点“导出全部论文”。
+2. 装好商店版，在它的同一个位置点“从文件导入”，选刚才那个压缩包。
+3. 在商店版里重新选好模型。设置和 API key 不会跟着导出。
+4. 确认论文和笔记都在，再移除原来那个。
 
 </details>
 

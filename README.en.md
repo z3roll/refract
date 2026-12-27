@@ -5,6 +5,7 @@
 <h1 align="center">Refract</h1>
 
 <p align="center">
+  <a href="https://chromewebstore.google.com/detail/refract/ldlnjccmiiadjoecjpkbinhbkjlkbdmo"><img src="https://img.shields.io/badge/Chrome%20Web%20Store-install-3a6cff?style=flat-square&logo=googlechrome&logoColor=white" alt="Install from the Chrome Web Store"></a>
   <a href="https://github.com/z3roll/refract/releases/latest"><img src="https://img.shields.io/github/v/release/z3roll/refract?style=flat-square&color=3a6cff&label=release" alt="release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-19c3f5?style=flat-square" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Chrome-116%2B-3a6cff?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome 116+">
@@ -118,11 +119,9 @@ These 17 sources were tested with real papers in December 2026:
 
 ## Quick start
 
-**1. Download** the latest `refract-….zip` from [Releases](https://github.com/z3roll/refract/releases/latest), unzip it, and keep the folder somewhere it won't move.
+**1. Install.** Open [Refract in the Chrome Web Store](https://chromewebstore.google.com/detail/refract/ldlnjccmiiadjoecjpkbinhbkjlkbdmo) and click "Add to Chrome". New versions install themselves.
 
-**2. Load it in Chrome.** Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and choose the `extension` folder.
-
-**3. Pick a model.** The settings page opens by itself:
+**2. Pick a model.** The settings page opens by itself:
 
 | Source | You need | System |
 | --- | --- | --- |
@@ -134,6 +133,18 @@ These 17 sources were tested with real papers in December 2026:
 Open [this paper](https://arxiv.org/pdf/2403.03507) and click the Refract icon to try it.
 
 <details>
+<summary><b>Can't open the store? Install from GitHub</b></summary>
+
+<br>
+
+1. Download the latest `refract-….zip` from [Releases](https://github.com/z3roll/refract/releases/latest), unzip it, and keep the folder somewhere it won't move.
+2. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and choose the `extension` folder.
+
+A copy installed this way doesn't update by itself. See "Updating" below.
+
+</details>
+
+<details>
 <summary><b>Let an AI agent set it up (copy this into Claude Code, Codex or similar)</b></summary>
 
 <br>
@@ -142,11 +153,10 @@ Open [this paper](https://arxiv.org/pdf/2403.03507) and click the Refract icon t
 Install the Chrome extension Refract on this computer: https://github.com/z3roll/refract
 
 Do these in order and tell me the result of each step:
-1. Download the latest refract-VERSION.zip from https://github.com/z3roll/refract/releases/latest and put its contents in ~/Refract, so that ~/Refract/extension exists. If ~/Refract is already there, this is an update: overwrite files with the same name and don't delete anything else.
-2. On macOS, ask which model I want to use. If it's my existing Claude, ChatGPT or Antigravity plan, read ~/Refract/native-host/install.sh, tell me in a sentence or two what it does, and run it once I agree. Don't use sudo. Skip this step if I use an API key.
-3. Chrome only lets me load the extension myself, so walk me through it: open chrome://extensions, turn on Developer mode, click "Load unpacked" and choose the extension folder (give me the full path). For an update, have me click the reload arrow on the Refract card instead. Never ask me to remove the extension first, because that deletes my library.
-4. Remind me to choose a model on the settings page that opens. I'll sign in and enter any API key myself. Don't ask me to send you passwords or keys.
-5. Have me open https://arxiv.org/pdf/2403.03507 and click the Refract icon to confirm it translates.
+1. Ask whether Refract is already in my Chrome. If not, have me open https://chromewebstore.google.com/detail/refract/ldlnjccmiiadjoecjpkbinhbkjlkbdmo and click "Add to Chrome" myself. If I installed it from the store, it updates itself, so skip this step. If I installed it from GitHub, download the latest refract-VERSION.zip from https://github.com/z3roll/refract/releases/latest, overwrite files with the same name in the existing folder, don't delete anything else, then have me click the reload arrow on the Refract card in chrome://extensions. Never ask me to remove the extension first, because that deletes my library.
+2. On macOS, ask which model I want to use. If it's my existing Claude, ChatGPT or Antigravity plan, download https://github.com/z3roll/refract/releases/latest/download/install.sh, read it, tell me in a sentence or two what it does, and run it once I agree. Don't use sudo. Skip this step if I use an API key.
+3. Remind me to choose a model on the settings page that opens. I'll sign in and enter any API key myself. Don't ask me to send you passwords or keys.
+4. Have me open https://arxiv.org/pdf/2403.03507 and click the Refract icon to confirm it translates.
 ```
 
 </details>
@@ -181,9 +191,16 @@ To uninstall:
 
 <br>
 
-Chrome only auto-updates extensions installed from its store, so for now you update Refract yourself: replace the files in the same folder, click the reload arrow on the Refract card in `chrome://extensions`, then refresh any open papers. Your library and settings stay.
+**Installed from the store:** Chrome updates it for you. New versions go through store review first, so they arrive a little later than on GitHub.
 
-Don't remove the extension first: removing it deletes the local library.
+**Installed from GitHub:** replace the files in the same folder, click the reload arrow on the Refract card in `chrome://extensions`, then refresh any open papers. Your library and settings stay. Don't remove the extension first: removing it deletes the local library.
+
+**Moving from the GitHub copy to the store version:** Chrome treats them as two extensions, each with its own library, so move your papers first:
+
+1. In the old copy, go to Settings → "Library and backup" → "Export, import or clear" and click "Export all papers".
+2. Install the store version, go to the same place in it, click "Import from file" and choose that zip.
+3. Pick your model again in the store version. Settings and API keys aren't part of the export.
+4. Check that your papers and notes are there, then remove the old copy.
 
 </details>
 
