@@ -5,7 +5,7 @@
   const LANGS = ['zh-CN', 'zh-TW', 'en'];
   // 英文词条都按复数写，数目是 1 时去掉 s
   const ONE = /(?<![\d.,\w])1 ((?:more |shared )?(?:paper|subfolder|folder|venue|call|day|reference|citation|segment|model|time|second))s\b/g;
-  const own = g.location?.protocol === 'chrome-extension:' && g.document; // 插件自己的页面
+  const own = /-extension:$/.test(g.location?.protocol) && g.document; // 插件自己的页面
   const resolve = (v) => {
     if (LANGS.includes(v)) return v;
     const ui = chrome.i18n.getUILanguage();

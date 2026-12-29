@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Refract 的本机连接程序。
 
-Chrome 用 Native Messaging 启动它（标准输入输出，不开网络端口）。它把翻译请求交给本机已经登录的
+Chrome 用 Native Messaging 启动它（标准输入输出，不开网络端口）。Safari 不让插件启动本机的程序，
+所以另有 host.py --serve：一直运行着，只在本机的 127.0.0.1 上等 Safari 里的 Refract 来问（见 serve）。它把翻译请求交给本机已经登录的
 官方命令行：Claude Code（claude -p）、ChatGPT（codex exec）或 Antigravity（agy），再把结果送回插件。
 这里不读取、不转存任何账号凭据。
 
@@ -14,8 +15,10 @@ Chrome 用 Native Messaging 启动它（标准输入输出，不开网络端口�
 另外还做两件事：在“终端”里打开官方的安装或登录命令，由用户自己完成；把论文库备份到用户选的云盘文件夹。
 """
 import glob
+import http.server
 import json
 import os
+import queue
 import random
 import re
 import shutil
@@ -32,9 +35,16 @@ CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "claude-path.t
 out_lock = threading.Lock()
 procs = {}
 procs_lock = threading.Lock()
+PORT = 8763  # --serve 用的端口，和 extension/lib/local.js 里的 BRIDGE 对应
+streams = None  # --serve 时：请求号 → 等着发回去的消息
 
 
 def send(msg):
+    if streams is not None:
+        waiting = streams.get(msg.get("id"))
+        if waiting:
+            waiting.put(msg)
+        return
     data = json.dumps(msg, ensure_ascii=False).encode("utf-8")
     with out_lock:
         sys.stdout.buffer.write(struct.pack("@I", len(data)) + data)
@@ -583,7 +593,90 @@ HANDLERS = {
 }
 
 
+def cancel(mid):
+    with procs_lock:
+        proc = procs.pop(mid, None)
+    if proc:
+        proc.terminate()
+    if streams is not None:
+        send({"id": mid, "type": "cancelled"})  # 让等着回答的那个请求结束
+
+
+class Bridge(http.server.BaseHTTPRequestHandler):
+    """Safari 里的 Refract 每问一次就是一个 POST，内容和 Native Messaging 的消息一样；回答一行一条，到 done 或 error 为止。
+
+    这个端口本机上的任何网页都能连，所以只认 Safari 插件发来的请求：
+      Origin 是 safari-web-extension://  网页的 Origin 是它自己的网址，脚本改不了
+      带着 X-Refract                     网页要带这个，浏览器会先来问（OPTIONS）；对它们不回允许，请求就发不出来
+      Host 是 127.0.0.1                  防止别的域名被解析到本机后冒充
+    """
+
+    workdir = ""
+
+    def allowed(self):
+        return (self.headers.get("Origin") or "").startswith("safari-web-extension://") and self.headers.get("Host") in ("127.0.0.1:%d" % PORT, "localhost:%d" % PORT)
+
+    def head(self, code):
+        self.send_response(code)
+        if self.allowed():
+            self.send_header("Access-Control-Allow-Origin", self.headers["Origin"])
+            self.send_header("Access-Control-Allow-Headers", "content-type, x-refract")
+        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
+    def do_OPTIONS(self):
+        self.head(204 if self.allowed() else 403)
+
+    def do_POST(self):
+        if not self.allowed() or not self.headers.get("X-Refract"):
+            return self.head(403)
+        try:
+            msg = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode("utf-8"))
+            mid, kind = msg["id"], msg["type"]
+        except (ValueError, KeyError, TypeError):
+            return self.head(400)
+        self.head(200)
+        if kind == "cancel":
+            return cancel(mid)
+        if kind not in HANDLERS:
+            return self.wfile.write(json.dumps({"id": mid, "type": "error", "code": "old-host", "message": "连接程序不认识这个请求"}).encode("utf-8") + b"\n")
+        waiting = streams[mid] = queue.Queue()
+        threading.Thread(target=guarded, args=(HANDLERS[kind], mid, self.workdir, msg), daemon=True).start()
+        try:
+            while True:
+                answer = waiting.get()
+                self.wfile.write(json.dumps(answer, ensure_ascii=False).encode("utf-8") + b"\n")
+                self.wfile.flush()
+                if answer.get("type") != "delta":
+                    break
+        except OSError:
+            cancel(mid)  # 插件那边已经断开
+        finally:
+            del streams[mid]
+
+    def log_message(self, *args):
+        pass
+
+
+def serve():
+    global streams
+    streams = {}
+    try:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Bridge)
+    except OSError:
+        sys.exit("连接程序已经在运行了（端口 %d 被占用）" % PORT)
+    print("Refract 的连接程序正在运行，Safari 里可以用了。关掉这个窗口或者按 Control-C 就停。", flush=True)
+    with tempfile.TemporaryDirectory(prefix="paper-translator-") as Bridge.workdir:
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
 def main():
+    if sys.argv[1:] == ["--serve"]:
+        return serve()
     with tempfile.TemporaryDirectory(prefix="paper-translator-") as workdir:
         while True:
             msg = receive()
@@ -591,10 +684,7 @@ def main():
                 break
             mid, kind = msg.get("id"), msg.get("type")
             if kind == "cancel":
-                with procs_lock:
-                    proc = procs.pop(mid, None)
-                if proc:
-                    proc.terminate()
+                cancel(mid)
             elif kind in HANDLERS:
                 threading.Thread(target=guarded, args=(HANDLERS[kind], mid, workdir, msg), daemon=True).start()
             else:

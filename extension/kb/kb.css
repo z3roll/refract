@@ -54,7 +54,7 @@ main > section { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stabl
 .table:has(.c-left) { --row: 34px minmax(0, 1fr) 126px 62px var(--labels) 60px 172px 30px; }
 .table.gaps { --row: 104px minmax(0, 1fr) 150px 60px 64px; }
 .table.gaps.bare { --row: 104px minmax(0, 1fr) 0 0 64px; }
-.tr { display: grid; grid-template-columns: var(--row); align-items: center; height: 34px; padding: 0 12px 0 10px; border-bottom: 1px solid var(--line); cursor: default; user-select: none; }
+.tr { display: grid; grid-template-columns: var(--row); align-items: center; height: 34px; padding: 0 12px 0 10px; border-bottom: 1px solid var(--line); cursor: default; -webkit-user-select: none; user-select: none; }
 .tr > div { min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tr:not(.th):hover { background: var(--quote); }
 .tr.on, .tr.on:hover { background: var(--hover); }

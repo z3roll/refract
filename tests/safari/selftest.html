@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Refract 兼容性自测</title>
+  <style>
+    body { margin: 24px auto; max-width: 980px; padding: 0 20px; font: 14px/1.6 -apple-system, "PingFang SC", sans-serif; color: #1b1f2a; }
+    h1 { font-size: 20px; }
+    #sum { padding: 10px 14px; border-radius: 8px; background: #f1f3f8; }
+    button { font: inherit; padding: 5px 12px; margin-right: 8px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+    td { padding: 4px 8px; border-bottom: 1px solid #e6e8ee; vertical-align: top; word-break: break-word; }
+    td:first-child { white-space: nowrap; font-weight: 600; }
+    .pass td:first-child { color: #12833b; }
+    .fail td:first-child { color: #c62828; }
+    .warn td:first-child { color: #b26a00; }
+    .info td:first-child, .skip td:first-child { color: #5b6477; }
+    .fail { background: #fff3f2; }
+    code { font: 12px/1.5 ui-monospace, Menlo, monospace; }
+  </style>
+</head>
+<body data-raw>
+  <h1>Refract 兼容性自测</h1>
+  <p id="sum" role="status">正在运行</p>
+  <p>
+    <button type="button" id="again">重新运行</button>
+    <button type="button" id="copy">复制报告</button>
+    <button type="button" id="save">下载报告</button>
+    <span id="sent"></span>
+  </p>
+  <table><tbody id="rows"></tbody></table>
+  <script src="../lib/words-tw.js"></script>
+  <script src="../lib/words-en.js"></script>
+  <script src="../lib/i18n.js"></script>
+  <script src="../lib/build.js"></script>
+  <script type="module" src="selftest.js"></script>
+</body>
+</html>

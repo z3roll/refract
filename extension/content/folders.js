@@ -9,7 +9,7 @@
     h2 { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 650; }
     .what { display: -webkit-box; margin: 4px 0 0; overflow: hidden; color: var(--dim); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .tree { height: min(292px, 46vh); margin-top: 14px; padding: 5px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 10px; }
-    .node { display: flex; align-items: center; height: 34px; padding: 0 10px 0 calc(4px + var(--depth) * 20px); border-radius: 7px; cursor: pointer; user-select: none; }
+    .node { display: flex; align-items: center; height: 34px; padding: 0 10px 0 calc(4px + var(--depth) * 20px); border-radius: 7px; cursor: pointer; -webkit-user-select: none; user-select: none; }
     .node:hover { background: var(--hover); }
     .node[aria-selected=true] { background: color-mix(in srgb, var(--accent) 15%, var(--bg)); font-weight: 600; }
     .node:focus-visible { outline-offset: -2px; }
