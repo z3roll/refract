@@ -64,7 +64,9 @@ cat <<END
   STORE_ACCOUNT   $ACCOUNT
   STORE_PROVIDER  $POOL/providers/refract
 
-接着到 Chrome 商店开发者后台的 Account 页，把 STORE_ACCOUNT 那个邮箱加为服务账号。
+接着到 Chrome 商店开发者后台的“设置”页（Publisher › Settings），把 STORE_ACCOUNT 那个邮箱加为服务账号。
+发布者 ID 就是那一页网址里 devconsole/ 后面的那一段。三项填进 GitHub 仓库的变量：
+STORE_ACCOUNT、STORE_PROVIDER、STORE_PUBLISHER（Settings › Secrets and variables › Actions › Variables）。
 END
 exit
 } < /dev/null
