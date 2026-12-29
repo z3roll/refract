@@ -28,6 +28,7 @@ def installer():
 
 
 def main(out):
+    out = out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     version = json.loads((ROOT / "extension/manifest.json").read_text(encoding="utf-8"))["version"]
     (out / "install.sh").write_text(installer(), encoding="utf-8")
@@ -35,7 +36,7 @@ def main(out):
     with zipfile.ZipFile(out / (top + ".zip"), "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in sorted(ROOT.rglob("*")):
             rel = f.relative_to(ROOT)
-            if f.is_dir() or rel.parts[0] in SKIP or f.name in ("social.png", ".DS_Store") or f.suffix == ".pyc":
+            if f.is_dir() or out in f.parents or rel.parts[0] in SKIP or f.name in ("social.png", ".DS_Store") or f.suffix == ".pyc":
                 continue
             info = zipfile.ZipInfo("%s/%s" % (top, rel), (2026, 1, 1, 0, 0, 0))
             info.external_attr = (stat.S_IFREG | (0o755 if os.access(f, os.X_OK) else 0o644)) << 16
