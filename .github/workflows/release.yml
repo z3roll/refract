@@ -1,0 +1,104 @@
+# 发布新版本：改好版本号推上来，再建一个预发布，剩下的都在这里自动做完：
+#   gh release create v1.4.0 --prerelease --title "Refract 1.4.0" --notes-file notes.md
+# 先打包、附上文件，再转成正式版；然后上传到 Chrome 应用商店并提交审核。
+# 只想重新提交商店：在 Actions 页面点 Run workflow，填版本，例如 v1.4.0。
+name: Release
+
+on:
+  release:
+    types: [prereleased]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version to submit to the Chrome Web Store, such as v1.4.0"
+        required: true
+
+permissions: {}
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  github:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      - name: Check the version
+        run: |
+          version=$(jq -r .version extension/manifest.json)
+          [ "v$version" = "$TAG" ] && grep -qF "PT_BUILD = '$version'" extension/lib/build.js || { echo "::error::$TAG does not match the version in the code ($version)"; exit 1; }
+      - name: Attach the files, then make it the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/release.py dist
+          gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$TAG" --prerelease=false --latest --repo "$GITHUB_REPOSITORY"
+
+  store:
+    needs: github
+    # 还没接上商店（没有设置 STORE_PUBLISHER）时跳过
+    if: ${{ !cancelled() && needs.github.result != 'failure' && vars.STORE_PUBLISHER != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # 用 GitHub 的身份向 Google 换临时令牌，不存任何密钥，见 scripts/store-setup.sh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      - name: Package
+        run: |
+          jq 'del(.key)' extension/manifest.json > manifest.json
+          mv manifest.json extension/manifest.json
+          cd extension && zip -qrXD ../store.zip .
+      - id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.STORE_PROVIDER }}
+          service_account: ${{ vars.STORE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          access_token_lifetime: 900s
+          create_credentials_file: false
+      - name: Submit for review
+        env:
+          TOKEN: ${{ steps.google.outputs.access_token }}
+          ITEM: publishers/${{ vars.STORE_PUBLISHER }}/items/ldlnjccmiiadjoecjpkbinhbkjlkbdmo
+          API: https://chromewebstore.googleapis.com
+        run: |
+          call() { # 出错时把商店说的原因打出来
+            local out
+            out=$(curl -sS --fail-with-body -H "Authorization: Bearer $TOKEN" "$@") || { echo "::error::The Chrome Web Store refused the request: $(tr '\n' ' ' <<< "$out")" >&2; return 1; }
+            echo "$out"
+          }
+          state() { jq -r ".$1.state // \"\"" <<< "$status"; }
+          version() { jq -r ".$1.distributionChannels[0].crxVersion // \"\"" <<< "$status"; }
+          status=$(call "$API/v2/$ITEM:fetchStatus")
+          if [ "$(version publishedItemRevisionStatus)" = "${TAG#v}" ]; then echo "$TAG is already in the store"; exit 0; fi
+          if [ "$(state submittedItemRevisionStatus)" = PENDING_REVIEW ]; then
+            if [ "$(version submittedItemRevisionStatus)" = "${TAG#v}" ]; then echo "$TAG is already in review"; exit 0; fi
+            call -X POST -H 'Content-Type: application/json' -d '{}' "$API/v2/$ITEM:cancelSubmission" > /dev/null
+          fi
+          result=$(call -X POST -T store.zip "$API/upload/v2/$ITEM:upload")
+          upload=$(jq -r .uploadState <<< "$result")
+          for _ in $(seq 40); do
+            [ "$upload" = IN_PROGRESS ] || break
+            sleep "${WAIT:-5}"
+            status=$(call "$API/v2/$ITEM:fetchStatus")
+            upload=$(jq -r .lastAsyncUploadState <<< "$status")
+          done
+          [ "$upload" = SUCCEEDED ] || { echo "::error::Upload failed: $upload $result"; exit 1; }
+          result=$(call -X POST -H 'Content-Type: application/json' -d '{}' "$API/v2/$ITEM:publish")
+          jq -r '"Submitted. State: \(.state)", (.warningInfo.warnings[]? | "::warning::\(.reason): \(.description)")' <<< "$result"

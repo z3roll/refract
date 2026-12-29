@@ -278,6 +278,7 @@ extension/            插件本体
   theme.css           配色，和 content/ui.js 里的一致
   vendor/pdfjs/       PDF.js（Apache-2.0）
 scripts/release.py    生成发布用的压缩包和一行命令用的 install.sh
+.github/workflows/release.yml  建一个预发布后，自动打包、转成正式版，并提交 Chrome 应用商店；scripts/store-setup.sh 是第一次用时的授权
 scripts/safari-test.sh  在 Mac 上跑 Safari 自测；自测页和收报告的小程序在 tests/safari/
 native-host/          本机连接程序（三家命令行、云盘备份）、安装脚本，setup.command 是设置页打开终端时运行的脚本
 ```
